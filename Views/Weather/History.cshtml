@@ -1,0 +1,81 @@
+@model List<WeatherLog>
+
+<div class="container pb-5">
+    <div class="history-outer-box">
+        <h2 class="history-title">Weather History</h2>
+
+        <div class="history-inner-box">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="weatherTable">
+                    <thead>
+                        <tr>
+                            <th>City Name</th>
+                            <th>Humidity (%)</th>
+                            <th>Min Temp (°C)</th>
+                            <th>Max Temp (°C)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model) {
+                            <tr data-id="@log.LogID">
+                                <td class="fw-bold" style="color: #2d3436;">@log.CityName</td>
+                                <td>
+                                    <div class="input-group-sm">
+                                        <input type="number" class="form-control hum-input" value="@log.Humidity" style="width: 100px;">
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.1" class="form-control min-input" value="@log.TempMin" style="width: 100px;">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.1" class="form-control max-input" value="@log.TempMax" style="width: 100px;">
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="text-end mt-4">
+                <button class="btn btn-update-history shadow" onclick="saveAllChanges()">
+                    Update
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function saveAllChanges() {
+        const rows = document.querySelectorAll("#weatherTable tbody tr");
+        const updates = [];
+
+        rows.forEach(row => {
+            updates.push({
+                LogID: parseInt(row.getAttribute("data-id")),
+                CityName: row.cells[0].innerText,
+                Humidity: parseInt(row.querySelector(".hum-input").value),
+                TempMin: parseFloat(row.querySelector(".min-input").value),
+                TempMax: parseFloat(row.querySelector(".max-input").value)
+            });
+        });
+
+        try {
+            const res = await fetch('/Weather/UpdateBulk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates)
+            });
+
+            if (res.ok) {
+                alert("History updated successfully!");
+                window.location.reload();
+            } else {
+                alert("Update failed. Check if the controller action is named 'UpdateBulk'.");
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Connection error while updating.");
+        }
+    }
+</script>

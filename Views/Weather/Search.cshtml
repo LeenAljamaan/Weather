@@ -1,0 +1,131 @@
+<div class="container">
+    <div class="search-wrapper" id="mainContainer">
+        <h2 class="fw-bold mb-4 text-navy" style="color: #1e3c72;">Weather Search</h2>
+        
+        <div class="position-relative">
+            <div class="input-group">
+                <input type="text" id="city" placeholder="Enter city name..." onkeyup="handleInput(this.value)" autocomplete="off">
+                <button class="btn btn-check-weather" onclick="getWeather()">Check Weather</button>
+            </div>
+            <div id="suggestion-box" class="list-group position-absolute w-100" style="display:none; z-index:100;"></div>
+        </div>
+
+        <div id="results-section" class="glass-result" style="display: none;">
+            <div class="row text-center mt-4">
+                <div class="col-4">
+                    <p class="text-muted small mb-1">HUMIDITY</p>
+                    <div class="temp-val"><span id="hum"></span>%</div>
+                </div>
+                <div class="col-4">
+                    <p class="text-muted small mb-1">MIN TEMP</p>
+                    <div class="temp-val" style="color: #0dcaf0;"><span id="min"></span>°C</div>
+                </div>
+                <div class="col-4">
+                    <p class="text-muted small mb-1">MAX TEMP</p>
+                    <div class="temp-val" style="color: #dc3545;"><span id="max"></span>°C</div>
+                </div>
+            </div>
+            <hr class="my-4">
+            <button class="btn btn-success w-100 py-3 fw-bold shadow-sm" style="border-radius:12px;" onclick="save()">
+                <i class="bi bi-cloud-download me-2"></i>Save to History
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variable to hold data for the save function
+    window.lastWeatherData = null;
+
+    // --- The getWeather Function ---
+    async function getWeather() {
+        const cityInput = document.getElementById('city').value;
+        if (!cityInput) {
+            alert("Please enter a city name.");
+            return;
+        }
+
+        try {
+            const response = await fetch(`/Weather/FetchWeather?city=${encodeURIComponent(cityInput)}`);
+            const jsonString = await response.json();
+            const data = JSON.parse(jsonString); // Parse the string from the controller
+            
+            // Store data globally so save() can access it
+            window.lastWeatherData = data;
+
+            // Inject values into the spans
+            document.getElementById('hum').innerText = data.main.humidity;
+            document.getElementById('min').innerText = data.main.temp_min;
+            document.getElementById('max').innerText = data.main.temp_max;
+            
+            // REVEAL the results section
+            document.getElementById('results-section').style.display = 'block';
+            
+            // Hide suggestions if they are still open
+            document.getElementById('suggestion-box').style.display = 'none';
+
+        } catch (error) {
+            console.error("Fetch error:", error);
+            alert("Could not find weather data for that city.");
+        }
+    }
+
+    // --- The Save Function ---
+    async function save() {
+        if (!window.lastWeatherData) {
+            alert("No weather data to save.");
+            return;
+        }
+
+        const res = await fetch('/Weather/SaveToDb', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(window.lastWeatherData)
+        });
+
+        if (res.ok) {
+            alert("Weather saved to history!");
+        } else {
+            alert("Failed to save to database.");
+        }
+    }
+
+    // --- Suggestion Logic ---
+    const cities = ["Riyadh", "London", "Moscow", "Dubai", "New York", "Tokyo", "Paris", "Madrid", "Manama", "Manila"];
+    
+    function handleInput(val) {
+        const box = document.getElementById('suggestion-box');
+        box.innerHTML = '';
+        
+        if (!val) { 
+            box.style.display = 'none'; 
+            return; 
+        }
+
+        const filtered = cities.filter(c => c.toLowerCase().includes(val.toLowerCase()));
+        
+        if (filtered.length > 0) {
+            filtered.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = "list-group-item list-group-item-action border-0";
+                btn.innerText = c;
+                btn.onclick = () => {
+                    document.getElementById('city').value = c;
+                    box.style.display = 'none';
+                    getWeather(); // Automatically search when a city is clicked
+                };
+                box.appendChild(btn);
+            });
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    // Close suggestions if user clicks outside the search area
+    document.addEventListener('click', function(e) {
+        if (e.target.id !== 'city') {
+            document.getElementById('suggestion-box').style.display = 'none';
+        }
+    });
+</script>
