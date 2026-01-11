@@ -13,7 +13,7 @@ A web-based weather application built with ASP.NET Core MVC. This project allows
 During the development of this project, several environment-specific hurdles were encountered:
 
 1. **Database Limitations (Mac OS/SQL Server)**: 
-   - **Problem**: Microsoft SQL Server has limited native support on Apple Silicon/MacBook environments. 
+   - **Problem**: Microsoft and Amazon SQL Server has limited native support on Apple Silicon/MacBook environments. 
    - **Attempted Solution**: Tried migrating the database to **Azure**, but encountered a 7+ hour provisioning delay that prevented progress.
    - **Final Solution**: Implemented a **Service-based In-Memory/Singleton data store**. This ensures the application logic and "Update" functionality work perfectly for the demonstration without requiring a local SQL instance.
 
